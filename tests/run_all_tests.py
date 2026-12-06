@@ -83,6 +83,7 @@ def main():
         ("6. End-to-End Scenarios (A - F)", "test_scenarios_e2e"),
         ("7. Security, Privacy & Reliability Safeguards", "test_security_privacy"),
         ("8. Scenario Verification (verify_scenarios)", "verify_scenarios"),
+        ("9. Downloadable PDF Report & Precautions", "test_pdf_report"),
     ]
 
     total_passed = 0

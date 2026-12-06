@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initNavigationIndicator();
   initApiHealthCheck();
+  initDemoEcgLifecycle();
 });
 
 /**
@@ -118,7 +119,7 @@ function initNavigationIndicator() {
     if (!animate || getPrefersReducedMotion()) {
       indicator.style.transition = 'none';
     } else {
-      indicator.style.transition = 'transform 300ms cubic-bezier(0.16, 1, 0.3, 1), width 300ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease';
+      indicator.style.transition = 'transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease';
     }
 
     indicator.style.transform = `translateX(${leftOffset}px)`;
@@ -155,19 +156,37 @@ function initNavigationIndicator() {
     });
   }
 
+  // Cache section top offsets to avoid repeated getBoundingClientRect() calls during scroll
+  let cachedHeaderHeight = 64;
+  let cachedSectionOffsets = [];
+
+  function refreshSectionOffsets() {
+    const header = document.getElementById('main-header');
+    cachedHeaderHeight = header ? header.offsetHeight : 64;
+    cachedSectionOffsets = ORDERED_SECTIONS.map((item) => {
+      const el = document.getElementById(item.id);
+      if (!el) return null;
+      return { id: item.id, top: el.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) };
+    }).filter(Boolean);
+  }
+
   // Set initial position on Home
   setActiveSection('home', false);
   requestAnimationFrame(() => {
+    refreshSectionOffsets();
     const homeLink = document.getElementById('nav-home') || navLinks[0];
     if (homeLink) updateIndicator(homeLink, false);
   });
 
-  // Calculate active section based on deterministic manual scroll position
+  window.addEventListener('resize', () => {
+    requestAnimationFrame(refreshSectionOffsets);
+  }, { passive: true });
+  window.addEventListener('load', refreshSectionOffsets, { passive: true });
+
+  // Calculate active section based on cached offsets (zero layout reads on scroll)
   function computeActiveSection() {
     const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-    const header = document.getElementById('main-header');
-    const headerHeight = header ? header.offsetHeight : 64;
-    const triggerOffset = headerHeight + 100;
+    const triggerY = scrollY + cachedHeaderHeight + 100;
 
     // 1. Top Edge Case: At or near page top, Home is strictly active
     if (scrollY < 120) {
@@ -180,15 +199,11 @@ function initNavigationIndicator() {
       return 'development-status';
     }
 
-    // 3. Scan sections in exact order from top to bottom
+    // 3. Scan cached section positions in exact order from top to bottom
     let activeId = 'home';
-    for (let i = 0; i < ORDERED_SECTIONS.length; i++) {
-      const sectionElem = document.getElementById(ORDERED_SECTIONS[i].id);
-      if (sectionElem) {
-        const top = sectionElem.getBoundingClientRect().top;
-        if (top <= triggerOffset) {
-          activeId = ORDERED_SECTIONS[i].id;
-        }
+    for (let i = 0; i < cachedSectionOffsets.length; i++) {
+      if (cachedSectionOffsets[i].top <= triggerY) {
+        activeId = cachedSectionOffsets[i].id;
       }
     }
 
@@ -198,6 +213,7 @@ function initNavigationIndicator() {
   // Manual scroll event handler throttled with requestAnimationFrame
   let isTicking = false;
   function handleScroll() {
+    isTicking = false;
     // CRITICAL: When programmatic click navigation is running, scroll-spy is completely locked!
     if (isProgrammaticScroll) return;
 
@@ -205,7 +221,6 @@ function initNavigationIndicator() {
     if (activeId !== currentActiveId) {
       setActiveSection(activeId, true);
     }
-    isTicking = false;
   }
 
   window.addEventListener('scroll', () => {
@@ -485,5 +500,36 @@ function initPageTransitions() {
     startButtons.forEach((b) => b.classList.remove('btn-navigating'));
     isNavigating = false;
   });
+}
+
+/**
+ * Pause simulated demonstration ECG animation when off-screen or tab is hidden
+ */
+function initDemoEcgLifecycle() {
+  const screen = document.getElementById('demo-ecg-screen');
+  if (!screen) return;
+
+  let isInViewport = true;
+
+  function syncPlayState() {
+    if (!isInViewport || document.hidden) {
+      screen.classList.add('is-paused');
+    } else {
+      screen.classList.remove('is-paused');
+    }
+  }
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        isInViewport = entry.isIntersecting;
+        syncPlayState();
+      });
+    }, { threshold: 0.05 });
+    observer.observe(screen);
+  }
+
+  document.addEventListener('visibilitychange', syncPlayState);
+  syncPlayState();
 }
 

@@ -4,25 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="I-HEART: Clinical AI Risk Screening Platform for Type 2 Diabetes and Cardiovascular Disease using a unified patient health profile and dual trained machine learning pipelines.">
+  <meta name="color-scheme" content="light">
   <title>I-HEART — Clinical AI Risk Intelligence Platform</title>
 
-  <!-- Instant Theme Loader (Zero Flash of Wrong Theme) -->
-  <script>
-    (function() {
-      try {
-        var savedTheme = localStorage.getItem('iheart_theme');
-        if (savedTheme === 'light') {
-          document.documentElement.setAttribute('data-theme', 'light');
-        } else {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
-      } catch (e) {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      }
-    })();
-  </script>
-
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,7 +17,7 @@
   <!-- Navigation Bar -->
   <header class="header" id="main-header">
     <div class="nav-container">
-      <a href="javascript:void(0)" class="nav-brand" id="brand-link" role="button" tabindex="0" aria-label="Switch to light mode" title="Switch to light mode" aria-pressed="false">
+      <a href="javascript:void(0)" class="nav-brand" id="brand-link" role="button" tabindex="0" aria-label="Refresh current page" title="Refresh current page">
         <span class="brand-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
@@ -155,78 +140,23 @@
               <!-- Arterial / ECG Waveform Monitor -->
               <div class="console-waveform-panel">
                 <div class="waveform-header">
-                  <span class="wf-lead">LEAD II ARTERIAL TRACE // TELEMETRY</span>
-                  <span class="wf-rate"><span class="wf-heart-pulse">♥</span> 72 BPM • REGULAR SINUS</span>
+                  <span class="wf-lead">LEAD II TRACE // SIMULATED TELEMETRY</span>
+                  <span class="wf-rate"><span class="wf-heart-pulse">♥</span> 72 BPM • DEMO SINUS</span>
                 </div>
-                <div class="waveform-screen">
+                <div class="waveform-screen" id="demo-ecg-screen" aria-label="Simulated demonstration ECG waveform">
                   <div class="waveform-grid-lines"></div>
-                  <svg class="ecg-svg" viewBox="0 0 500 60" preserveAspectRatio="none" aria-hidden="true">
-                    <!-- Glow trace -->
-                    <path class="ecg-path-glow" d="
-                      M 0 35 
-                      L 40 35 
-                      C 45 32, 50 32, 55 35 
-                      L 70 35 
-                      L 75 39 
-                      L 82 8 
-                      L 90 52 
-                      L 95 35 
-                      L 115 35 
-                      C 125 28, 140 28, 150 35 
-                      L 200 35
-                      C 205 32, 210 32, 215 35 
-                      L 230 35 
-                      L 235 39 
-                      L 242 8 
-                      L 250 52 
-                      L 255 35 
-                      L 275 35 
-                      C 285 28, 300 28, 310 35 
-                      L 360 35
-                      C 365 32, 370 32, 375 35 
-                      L 390 35 
-                      L 395 39 
-                      L 402 8 
-                      L 410 52 
-                      L 415 35 
-                      L 435 35 
-                      C 445 28, 460 28, 470 35 
-                      L 500 35
-                    "/>
-                    <!-- Core sharp trace -->
-                    <path class="ecg-path-lead" d="
-                      M 0 35 
-                      L 40 35 
-                      C 45 32, 50 32, 55 35 
-                      L 70 35 
-                      L 75 39 
-                      L 82 8 
-                      L 90 52 
-                      L 95 35 
-                      L 115 35 
-                      C 125 28, 140 28, 150 35 
-                      L 200 35
-                      C 205 32, 210 32, 215 35 
-                      L 230 35 
-                      L 235 39 
-                      L 242 8 
-                      L 250 52 
-                      L 255 35 
-                      L 275 35 
-                      C 285 28, 300 28, 310 35 
-                      L 360 35
-                      C 365 32, 370 32, 375 35 
-                      L 390 35 
-                      L 395 39 
-                      L 402 8 
-                      L 410 52 
-                      L 415 35 
-                      L 435 35 
-                      C 445 28, 460 28, 470 35 
-                      L 500 35
-                    "/>
+                  <svg class="ecg-svg ecg-track" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <g id="ecg-wave-unit">
+                        <!-- Glow trace -->
+                        <path class="ecg-path-glow" d="M 0 35 L 40 35 C 45 32, 50 32, 55 35 L 70 35 L 75 39 L 82 8 L 90 52 L 95 35 L 115 35 C 125 28, 140 28, 150 35 L 200 35 C 205 32, 210 32, 215 35 L 230 35 L 235 39 L 242 8 L 250 52 L 255 35 L 275 35 C 285 28, 300 28, 310 35 L 360 35 C 365 32, 370 32, 375 35 L 390 35 L 395 39 L 402 8 L 410 52 L 415 35 L 435 35 C 445 28, 460 28, 470 35 L 500 35"/>
+                        <!-- Core sharp trace -->
+                        <path class="ecg-path-lead" d="M 0 35 L 40 35 C 45 32, 50 32, 55 35 L 70 35 L 75 39 L 82 8 L 90 52 L 95 35 L 115 35 C 125 28, 140 28, 150 35 L 200 35 C 205 32, 210 32, 215 35 L 230 35 L 235 39 L 242 8 L 250 52 L 255 35 L 275 35 C 285 28, 300 28, 310 35 L 360 35 C 365 32, 370 32, 375 35 L 390 35 L 395 39 L 402 8 L 410 52 L 415 35 L 435 35 C 445 28, 460 28, 470 35 L 500 35"/>
+                      </g>
+                    </defs>
+                    <use href="#ecg-wave-unit" x="0"/>
+                    <use href="#ecg-wave-unit" x="500"/>
                   </svg>
-                  <div class="waveform-scanline" aria-hidden="true"></div>
                 </div>
               </div>
 
@@ -290,7 +220,7 @@
               <!-- Console Bottom Strip -->
               <div class="console-footer-note">
                 <span class="console-caption">
-                  <span class="caution-icon">▲</span> [DEMONSTRATION CONSOLE // REAL-TIME INFERENCE PIPELINE CONNECTED]
+                  <span class="caution-icon">▲</span> [SIMULATED DEMONSTRATION TELEMETRY // NOT LIVE PATIENT MONITORING]
                 </span>
               </div>
 
@@ -714,8 +644,8 @@
     </svg>
   </button>
 
-  <script src="js/theme.js"></script>
-  <script src="js/interactions.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/theme.js?v=6" defer></script>
+  <script src="js/interactions.js?v=6" defer></script>
+  <script src="js/app.js?v=6" defer></script>
 </body>
 </html>

@@ -1,151 +1,165 @@
 /**
  * I-HEART: Intelligent Health Evaluation And Risk Tracking
- * Theme Management Module (Light / Dark Mode)
- * 
+ * Brand Refresh & State Preservation Module (Light Mode Only)
+ *
  * Features:
- * - I-HEART branding acts as the Light/Dark mode switcher
- * - Prevents page refresh, URL change, navigation, and state reset
- * - LocalStorage preference persistence ('iheart_theme')
- * - Default: 'dark' mode
- * - Fast zero-flash synchronization
- * - Accessible state management (aria-label, title, aria-pressed, keyboard triggers)
- * - Cross-tab synchronization via storage events
+ * - I-HEART brand button refreshes the current page without redirecting
+ * - Preserves and restores current scroll position across refresh
+ * - Preserves entered assessment form values across refresh via sessionStorage
+ * - Preserves existing assessment results on results.html without rerunning ML
  */
 
 (function () {
   'use strict';
 
-  var THEME_KEY = 'iheart_theme';
-  var DARK_THEME = 'dark';
-  var LIGHT_THEME = 'light';
+  var SCROLL_STATE_KEY = 'iheart_refresh_scroll';
+  var FORM_DRAFT_KEY = 'iheart_refresh_form_draft';
 
-  /**
-   * Retrieves the current stored theme or defaults to 'dark'
-   */
-  function getPreferredTheme() {
+  function saveScrollPosition() {
     try {
-      var saved = localStorage.getItem(THEME_KEY);
-      if (saved === LIGHT_THEME || saved === DARK_THEME) {
-        return saved;
+      var y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      sessionStorage.setItem(SCROLL_STATE_KEY, JSON.stringify({
+        path: window.location.pathname,
+        scrollY: y
+      }));
+    } catch (e) {
+      // Ignore storage errors in restricted browser contexts
+    }
+  }
+
+  function saveAssessmentFormDraft() {
+    var form = document.getElementById('unified-patient-form');
+    if (!form) return;
+
+    var draft = { fields: {}, radios: {} };
+    var elements = form.querySelectorAll('input, select, textarea');
+
+    elements.forEach(function (el) {
+      if (!el.name && !el.id) return;
+      if (el.type === 'radio') {
+        if (el.checked && el.name) {
+          draft.radios[el.name] = el.value;
+        }
+      } else if (el.type === 'checkbox') {
+        draft.fields[el.id || el.name] = el.checked;
+      } else {
+        draft.fields[el.id || el.name] = el.value;
       }
-    } catch (e) {
-      console.warn('localStorage not accessible for theme persistence:', e);
-    }
-    return DARK_THEME;
-  }
-
-  /**
-   * Applies the theme to the <html> document root and updates the brand switcher accessibility attributes
-   */
-  function applyTheme(theme) {
-    var validTheme = theme === LIGHT_THEME ? LIGHT_THEME : DARK_THEME;
-    document.documentElement.setAttribute('data-theme', validTheme);
-
-    try {
-      localStorage.setItem(THEME_KEY, validTheme);
-    } catch (e) {
-      // Ignore storage errors in restricted iframe/browser modes
-    }
-
-    updateBrandSwitcher(validTheme);
-  }
-
-  /**
-   * Updates I-HEART brand element aria-labels and states for screen readers
-   */
-  function updateBrandSwitcher(currentTheme) {
-    var brandLinks = document.querySelectorAll('.nav-brand, #brand-link');
-    var isLight = currentTheme === LIGHT_THEME;
-    var nextLabel = isLight ? 'Switch to dark mode' : 'Switch to light mode';
-
-    brandLinks.forEach(function (el) {
-      el.setAttribute('aria-label', nextLabel);
-      el.setAttribute('title', nextLabel);
-      el.setAttribute('aria-pressed', isLight ? 'true' : 'false');
-      el.setAttribute('role', 'button');
-      el.setAttribute('tabindex', '0');
     });
-  }
 
-  /**
-   * Toggles between dark and light themes
-   */
-  function toggleTheme() {
-    var current = document.documentElement.getAttribute('data-theme') || DARK_THEME;
-    var next = current === DARK_THEME ? LIGHT_THEME : DARK_THEME;
-    applyTheme(next);
-  }
-
-  /**
-   * Click handler for the I-HEART brand switcher
-   * CRITICAL: Completely prevents page navigation, refresh, URL change, or hash jump
-   */
-  function handleBrandClick(e) {
-    if (e) {
-      if (typeof e.preventDefault === 'function') {
-        e.preventDefault();
-      }
-      if (typeof e.stopPropagation === 'function') {
-        e.stopPropagation();
-      }
+    try {
+      sessionStorage.setItem(FORM_DRAFT_KEY, JSON.stringify(draft));
+    } catch (e) {
+      // Ignore storage errors
     }
-    toggleTheme();
   }
 
-  /**
-   * Keyboard handler for the I-HEART brand switcher (Space and Enter support)
-   */
+  function restoreAssessmentFormDraft() {
+    var form = document.getElementById('unified-patient-form');
+    if (!form) return;
+
+    try {
+      var raw = sessionStorage.getItem(FORM_DRAFT_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(FORM_DRAFT_KEY);
+
+      var draft = JSON.parse(raw);
+      if (!draft) return;
+
+      if (draft.fields) {
+        Object.keys(draft.fields).forEach(function (key) {
+          var el = document.getElementById(key) || form.elements[key];
+          if (!el) return;
+          if (el.type === 'checkbox') {
+            el.checked = Boolean(draft.fields[key]);
+          } else {
+            el.value = draft.fields[key];
+          }
+        });
+      }
+
+      if (draft.radios) {
+        Object.keys(draft.radios).forEach(function (name) {
+          var radio = form.querySelector('input[type="radio"][name="' + name + '"][value="' + draft.radios[name] + '"]');
+          if (radio) {
+            radio.checked = true;
+          }
+        });
+      }
+
+      // Recalculate live BMI display if height/weight were restored
+      var heightEl = document.getElementById('height-cm');
+      if (heightEl) {
+        heightEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    } catch (e) {
+      // Ignore malformed draft
+    }
+  }
+
+  function restoreScrollPosition() {
+    try {
+      var raw = sessionStorage.getItem(SCROLL_STATE_KEY);
+      if (!raw) return;
+
+      var saved = JSON.parse(raw);
+      if (!saved || saved.path !== window.location.pathname) {
+        sessionStorage.removeItem(SCROLL_STATE_KEY);
+        return;
+      }
+
+      sessionStorage.removeItem(SCROLL_STATE_KEY);
+      var targetY = Number(saved.scrollY) || 0;
+      if (targetY > 0) {
+        requestAnimationFrame(function () {
+          window.scrollTo({ top: targetY, behavior: 'auto' });
+        });
+      }
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
+
+  function refreshCurrentPage(e) {
+    if (e) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+    }
+    saveScrollPosition();
+    saveAssessmentFormDraft();
+    window.location.reload();
+  }
+
   function handleBrandKeydown(e) {
     if (!e) return;
-    // Enter (13) and Space (32) activate button
-    if (e.key === ' ' || e.key === 'Spacebar' || e.keyCode === 32) {
-      if (typeof e.preventDefault === 'function') {
-        e.preventDefault();
-      }
-      if (typeof e.stopPropagation === 'function') {
-        e.stopPropagation();
-      }
-      toggleTheme();
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar' || e.keyCode === 13 || e.keyCode === 32) {
+      refreshCurrentPage(e);
     }
   }
 
-  /**
-   * Initializes theme and attaches event listeners to the I-HEART brand switcher
-   */
-  function initTheme() {
-    var currentTheme = getPreferredTheme();
-    applyTheme(currentTheme);
-
+  function initBrandRefresh() {
     var brandLinks = document.querySelectorAll('.nav-brand, #brand-link');
     brandLinks.forEach(function (el) {
-      // Clean previous listeners to prevent duplicate triggers
-      el.removeEventListener('click', handleBrandClick);
-      el.removeEventListener('keydown', handleBrandKeydown);
+      el.setAttribute('aria-label', 'Refresh current page');
+      el.setAttribute('title', 'Refresh current page');
+      el.removeAttribute('aria-pressed');
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
 
-      // Attach click and keydown listeners
-      el.addEventListener('click', handleBrandClick);
+      el.removeEventListener('click', refreshCurrentPage);
+      el.removeEventListener('keydown', handleBrandKeydown);
+      el.addEventListener('click', refreshCurrentPage);
       el.addEventListener('keydown', handleBrandKeydown);
     });
 
-    // Synchronize across multiple browser tabs
-    window.addEventListener('storage', function (e) {
-      if (e.key === THEME_KEY && e.newValue) {
-        applyTheme(e.newValue);
-      }
-    });
+    restoreAssessmentFormDraft();
   }
 
-  // Run on DOM ready, or immediately if already parsed
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initTheme);
+    document.addEventListener('DOMContentLoaded', initBrandRefresh);
   } else {
-    initTheme();
+    initBrandRefresh();
   }
 
-  // Export globally for programmatic control if needed
-  window.iheartTheme = {
-    get: getPreferredTheme,
-    set: applyTheme,
-    toggle: toggleTheme
-  };
+  window.addEventListener('load', restoreScrollPosition);
 })();

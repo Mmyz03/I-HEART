@@ -56,41 +56,9 @@
           return;
         }
 
-        // Check user preference for reduced motion
-        const prefersReducedMotion = window.matchMedia &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        if (prefersReducedMotion) {
-          // Direct immediate navigation without animation delay
-          return;
-        }
-
-        // Prevent duplicate multiple clicks
-        if (isNavigating) {
-          e.preventDefault();
-          return;
-        }
-
-        e.preventDefault();
-        isNavigating = true;
-
-        // Provide immediate tactical button feedback
+        // Immediate navigation without artificial 280ms setTimeout blocking delay
         link.classList.add('btn-navigating');
-
-        // Trigger smooth clinical exit animation on main page
-        document.body.classList.add('page-transition-exiting');
-
-        // Smoothly navigate after exit transition completes (280ms)
-        setTimeout(() => {
-          window.location.href = href;
-        }, 280);
-
-        // Safety timeout fallback: ensure navigation happens if page events stall
-        setTimeout(() => {
-          if (isNavigating) {
-            window.location.href = href;
-          }
-        }, 750);
+        isNavigating = true;
       });
     });
 
@@ -121,8 +89,8 @@
     if (!globalObserver) {
       const observerOptions = {
         root: null,
-        rootMargin: '0px 0px -40px 0px',
-        threshold: 0.08
+        rootMargin: '80px 0px 80px 0px',
+        threshold: 0.01
       };
 
       globalObserver = new IntersectionObserver((entries, obs) => {
@@ -135,15 +103,21 @@
       }, observerOptions);
     }
 
+    const vh = window.innerHeight;
+    const toReveal = [];
+    const toObserve = [];
+
     revealElements.forEach((el) => {
       const rect = el.getBoundingClientRect();
-      // If element is already in active viewport on page initialization, reveal it
-      if (rect.top < window.innerHeight && rect.bottom > 0 && rect.height > 0) {
-        el.classList.add('is-revealed');
+      if (rect.top < vh && rect.bottom > 0 && rect.height > 0) {
+        toReveal.push(el);
       } else {
-        globalObserver.observe(el);
+        toObserve.push(el);
       }
     });
+
+    toReveal.forEach((el) => el.classList.add('is-revealed'));
+    toObserve.forEach((el) => globalObserver.observe(el));
   }
 
   /**

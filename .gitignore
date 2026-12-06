@@ -16,6 +16,18 @@ __pycache__/
 .coverage
 htmlcov/
 *.log
+*.tmp
+*.bak
+.cache/
+
+# Generated patient PDF reports and temporary context/screenshots
+I-HEART_Report_*.pdf
+I-HEART_Latest_Project_Context.md
+ui_audit/
+*.png.tmp
+
+# Excluded local research paper artifacts
+research_paper/
 
 # OS artifacts
 .DS_Store

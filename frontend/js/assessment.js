@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initFormValidationAndSubmit();
   initClearButton();
   initDemoSampleLoaders();
+  initDeveloperModeToggle();
 });
 
 /**
@@ -305,6 +306,7 @@ function initFormValidationAndSubmit() {
 
       // Store result temporarily in sessionStorage
       sessionStorage.setItem('current_health_analysis', JSON.stringify(resultData));
+      sessionStorage.setItem('current_health_analysis_timestamp', new Date().toISOString());
 
       // Navigate to Unified Results Dashboard
       window.location.href = 'results.html';
@@ -350,6 +352,7 @@ function initClearButton() {
 
     // Clear saved analysis state
     sessionStorage.removeItem('current_health_analysis');
+    sessionStorage.removeItem('current_health_analysis_timestamp');
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -451,4 +454,41 @@ function initDemoSampleLoaders() {
       });
     });
   }
+}
+
+/**
+ * Lightweight Developer Mode Toggle (Ctrl + Shift + D)
+ * Hidden by default; resets to Normal Mode on page reload.
+ */
+function initDeveloperModeToggle() {
+  const demoSection = document.getElementById('demo-profiles-section');
+  if (!demoSection) return;
+
+  let isDeveloperMode = false;
+
+  // Ensure hidden on initial load
+  demoSection.hidden = true;
+  demoSection.style.display = 'none';
+
+  document.addEventListener('keydown', (e) => {
+    const isShortcut =
+      e.ctrlKey &&
+      e.shiftKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      (e.key === 'D' || e.key === 'd' || e.code === 'KeyD');
+
+    if (!isShortcut) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    isDeveloperMode = !isDeveloperMode;
+    demoSection.hidden = !isDeveloperMode;
+    demoSection.style.display = isDeveloperMode ? 'flex' : 'none';
+
+    if (isDeveloperMode) {
+      demoSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
 }

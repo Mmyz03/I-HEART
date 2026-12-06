@@ -3,7 +3,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.141.1-009688.svg?style=flat&logo=fastapi)](https://fastapi.tiangolo.com)
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB.svg?style=flat&logo=python)](https://python.org)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9.0-F7931E.svg?style=flat&logo=scikit-learn)](https://scikit-learn.org)
-[![Tests](https://img.shields.io/badge/Tests-84%2F84%20Passing-brightgreen.svg?style=flat)](#testing--validation)
+[![Tests](https://img.shields.io/badge/Tests-62%20Offline%20Passing-brightgreen.svg?style=flat)](#testing--validation)
 [![Status](https://img.shields.io/badge/Status-Academic%20Prototype-blue.svg?style=flat)](#project-disclaimer)
 
 > **A Dual-Disease Clinical Risk Screening Platform for Type 2 Diabetes and Cardiovascular Disease**  
@@ -44,8 +44,11 @@ Traditional clinical assessment workflows require independent, disjointed questi
 - **Explainable AI (XAI)**: Dynamic clinical factor attributions providing clear, human-understandable drivers of evaluated risk with built-in failure isolation.
 - **Hospital / EMR Integration Foundation**: Dedicated adapter and normalization service for hospital/EMR-formatted records (`MockEMRPayload`), enabling automated BMI calculation and categorical alignment.
 - **Strict Input Validation**: Pydantic schema validation enforcing biological boundaries, BMI mathematical consistency, and hemodynamic cross-field rules ($DBP < SBP$).
-- **Dynamic Results Dashboard**: Responsive client dashboard featuring animated percentage gauges, risk badges (`Low`, `Moderate`, `High`), and clinical notes.
-- **Unified Single-Port Local Architecture**: FastAPI serves both static frontend web assets and REST API endpoints on a single localhost port (`http://127.0.0.1:8001`).
+- **Dynamic Results Dashboard**: Responsive permanent Light Mode dashboard featuring animated percentage gauges, risk badges (`Low`, `Moderate`, `High`), and clinical notes.
+- **Downloadable PDF Report & Personalized Precautions**: Client-side structured multi-section PDF report generation (`pdf-report.js` + `precautions.js`) with clinical summaries, XAI drivers, and tailored lifestyle guidance.
+- **Hidden Developer Mode (`Ctrl + Shift + D`)**: Keyboard-toggled clinical demo profile loader (`Moderate Risk` and `High Risk`) kept hidden in normal presentation mode.
+- **Brand Refresh & State Preservation**: Clicking the I-HEART logo refreshes the current page while preserving scroll position, entered assessment inputs, and rendered results.
+- **Unified Single-Port Local Architecture**: FastAPI serves both static frontend web assets and REST API endpoints on a single localhost port (`http://127.0.0.1:8002`).
 
 ---
 
@@ -333,21 +336,17 @@ pip install -r backend/requirements.txt
 ```
 
 ### 12.3 Starting the Unified Application
-Run the FastAPI backend from the project root:
+Run the FastAPI backend from the project root on port `8002`:
 ```bash
-python backend/app.py
-```
-*Alternatively, using Uvicorn directly:*
-```bash
-python -m uvicorn app:app --app-dir backend --host 127.0.0.1 --port 8001
+python -m uvicorn app:app --app-dir backend --host 127.0.0.1 --port 8002
 ```
 
 ### 12.4 Accessing the Application
 Once the server is running, access the platform locally:
-- **Landing Page**: [http://127.0.0.1:8001/](http://127.0.0.1:8001/)
-- **Assessment Form**: [http://127.0.0.1:8001/assessment.html](http://127.0.0.1:8001/assessment.html)
-- **Results Dashboard**: [http://127.0.0.1:8001/results.html](http://127.0.0.1:8001/results.html)
-- **Interactive API Docs (Swagger UI)**: [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs)
+- **Landing Page**: [http://127.0.0.1:8002/](http://127.0.0.1:8002/)
+- **Assessment Form**: [http://127.0.0.1:8002/assessment.html](http://127.0.0.1:8002/assessment.html)
+- **Results Dashboard**: [http://127.0.0.1:8002/results.html](http://127.0.0.1:8002/results.html)
+- **Interactive API Docs (Swagger UI)**: [http://127.0.0.1:8002/docs](http://127.0.0.1:8002/docs)
 
 ---
 

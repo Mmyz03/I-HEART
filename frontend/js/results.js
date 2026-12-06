@@ -5,10 +5,16 @@
  * factor breakdowns, dynamic clinical synthesis, and handles assessment navigation.
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  renderResults();
-  initActionButtons();
-});
+let _activeReportContext = null;
+let _isGeneratingPdf = false;
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => {
+    renderResults();
+    initActionButtons();
+    initPdfDownloadButton();
+  });
+}
 
 /**
  * Main Results Renderer
@@ -36,6 +42,15 @@ function renderResults() {
 
     if (contentWrapper) contentWrapper.style.display = 'block';
     if (noDataCard) noDataCard.style.display = 'none';
+
+    // Initialize core report context independently of XAI availability
+    _activeReportContext = {
+      analysis,
+      parsedDiab: [],
+      parsedCvd: [],
+      synthesisText: 'Detailed clinical factor synthesis is unavailable for this session, while both model-estimated risk scores remain valid.',
+      assessedAt: sessionStorage.getItem('current_health_analysis_timestamp') || analysis.assessed_at || null
+    };
 
     // 1. Populate Patient Summary
     const patientIdElem = document.getElementById('res-patient-id');
@@ -227,8 +242,15 @@ function renderExplainableAI(analysis) {
     );
 
     // Dynamic "What this means" Synthesis Narrative
+    const synthesisNarrative = generateClinicalSynthesis(parsedDiab, parsedCvd, patient);
     if (synthesisText) {
-      synthesisText.textContent = generateClinicalSynthesis(parsedDiab, parsedCvd, patient);
+      synthesisText.textContent = synthesisNarrative;
+    }
+
+    if (_activeReportContext) {
+      _activeReportContext.parsedDiab = parsedDiab;
+      _activeReportContext.parsedCvd = parsedCvd;
+      _activeReportContext.synthesisText = synthesisNarrative;
     }
 
   } catch (err) {
@@ -785,7 +807,75 @@ function initActionButtons() {
       btn.addEventListener('click', () => {
         // Clear saved result to allow fresh assessment
         sessionStorage.removeItem('current_health_analysis');
+        sessionStorage.removeItem('current_health_analysis_timestamp');
       });
     }
   });
+}
+
+/**
+ * Download PDF Report Button Handler (with duplicate-click guard)
+ */
+function initPdfDownloadButton() {
+  const downloadBtn = document.getElementById('btn-download-pdf');
+  const btnText = document.getElementById('btn-download-pdf-text');
+  const statusEl = document.getElementById('pdf-download-status');
+
+  if (!downloadBtn) return;
+
+  downloadBtn.addEventListener('click', () => {
+    if (_isGeneratingPdf) return;
+
+    if (!_activeReportContext || !_activeReportContext.analysis || !_activeReportContext.analysis.patient || !_activeReportContext.analysis.predictions) {
+      if (statusEl) {
+        statusEl.textContent = 'Unable to generate PDF: active assessment data is missing or incomplete.';
+        statusEl.className = 'pdf-download-status is-error';
+        statusEl.style.display = 'block';
+      }
+      return;
+    }
+
+    try {
+      _isGeneratingPdf = true;
+      downloadBtn.disabled = true;
+      if (btnText) btnText.textContent = 'Generating PDF...';
+      if (statusEl) statusEl.style.display = 'none';
+
+      const precautions = typeof generatePersonalizedPrecautions === 'function'
+        ? generatePersonalizedPrecautions(_activeReportContext.analysis)
+        : [];
+
+      const filename = downloadHealthReportPdf({
+        analysis: _activeReportContext.analysis,
+        parsedDiab: _activeReportContext.parsedDiab,
+        parsedCvd: _activeReportContext.parsedCvd,
+        synthesisText: _activeReportContext.synthesisText,
+        precautions,
+        assessedAt: _activeReportContext.assessedAt
+      });
+
+      if (statusEl) {
+        statusEl.textContent = `Report downloaded: ${filename}`;
+        statusEl.className = 'pdf-download-status is-success';
+        statusEl.style.display = 'block';
+      }
+    } catch (err) {
+      console.error('PDF report generation failed:', err);
+      if (statusEl) {
+        statusEl.textContent = 'Unable to generate PDF report. Please refresh and try again.';
+        statusEl.className = 'pdf-download-status is-error';
+        statusEl.style.display = 'block';
+      }
+    } finally {
+      setTimeout(() => {
+        _isGeneratingPdf = false;
+        downloadBtn.disabled = false;
+        if (btnText) btnText.textContent = 'Download PDF Report';
+      }, 600);
+    }
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { parseDiseaseFactors, generateClinicalSynthesis };
 }
